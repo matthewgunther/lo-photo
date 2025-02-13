@@ -7,6 +7,33 @@ import numpy as np
 import pygame
 import RPi.GPIO as GPIO
 
+from escpos.printer import Usb
+from PIL import Image
+
+# Use the detected USB Vendor and Product ID
+VENDOR_ID = 0x04b8
+PRODUCT_ID = 0x0e20
+
+# Initialize the printer
+printer = Usb(VENDOR_ID, PRODUCT_ID, 0)
+from escpos.printer import Usb
+from PIL import Image
+import qrcode
+import os
+
+def resize_image(input_path, output_path, width=600):
+    with Image.open(input_path) as img:
+        # Calculate new height while maintaining aspect ratio
+        aspect_ratio = img.height / img.width
+        new_height = int(width * aspect_ratio)
+        
+        # Resize image
+        img = img.convert("1")
+        img_resized = img.resize((width, new_height), Image.LANCZOS)
+        
+        # Save resized image
+        img_resized.save(output_path)
+
 
 class FisheyeDistorter:
     def __init__(self, distortion_coefficients=(-0.3, 0.1, 0.0, 0.0)):
@@ -106,6 +133,9 @@ class PhotoBooth:
 
         self.fisheye = FisheyeDistorter()
         self.halftone = HalftoneEffect()
+
+        self.printer = Usb(VENDOR_ID, PRODUCT_ID)
+        
         
     def opencv_to_pygame(self, opencv_image):
         """Convert OpenCV image (BGR) to PyGame surface (RGB)"""
@@ -124,6 +154,8 @@ class PhotoBooth:
             self.screen.blit(text_surface, text_rect)
             
         pygame.display.flip()
+
+
     
     def flash_screen(self):
         """Create a white flash effect"""
@@ -150,7 +182,7 @@ class PhotoBooth:
                 # Display live preview
                 frame = self.picam2.capture_array()
                 # frame = self.fisheye.apply_fisheye(frame)
-                frame = self.halftone.apply_halftone(frame)
+                # frame = self.halftone.apply_halftone(frame)
                 self.display_frame(frame)
                 
                 # Check button state
@@ -162,8 +194,23 @@ class PhotoBooth:
                     # Flash and capture
                     # self.flash_screen()
                     photo = self.picam2.capture_array()
-                    photo = self.fisheye.apply_fisheye(photo)
-                    
+                    # photo = self.fisheye.apply_fisheye(photo)
+                    self.printer.set(align='center')
+                    self.printer.text("* * * * * * * * * * * * *\n")
+                    self.printer.text("*     HOWDY PARTNER!    *\n")
+                    self.printer.text("* * * * * * * * * * * * *\n\n")
+                    cv2.imwrite("capture.png", photo)
+                    resize_image("capture.png", "test_bw.png")
+
+                    self.printer.image("test_bw.png",
+                      impl='graphics',
+                      )
+                    self.printer.cut()
+
+
+
+
+
                     # Display captured photo for 3 seconds
                     self.display_frame(photo)
                     time.sleep(3)
