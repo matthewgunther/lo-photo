@@ -1,0 +1,34 @@
+This is a common USB permissions issue on Linux. To fix this without requiring sudo, you'll need to add a udev rule that gives your user permission to access the USB device. Here's how to do it:
+
+1. First, create a new udev rules file:
+```bash
+sudo nano /etc/udev/rules.d/99-thermal-printer.rules
+```
+
+2. Add this line to the file (adjust the vendor and product IDs to match your printer):
+```
+SUBSYSTEM=="usb", ATTRS{idVendor}=="04b8", ATTRS{idProduct}=="0202", MODE="0666", GROUP="dialout"
+```
+
+3. Make sure your user is in the dialout group:
+```bash
+sudo usermod -a -G dialout $USER
+```
+
+4. Reload the udev rules:
+```bash
+sudo udevadm control --reload-rules
+sudo udevadm trigger
+```
+
+5. Unplug and replug your printer
+
+You'll need to log out and log back in for the group changes to take effect.
+
+To find your exact vendor and product IDs, you can run:
+```bash
+lsusb
+```
+Look for a line mentioning your Epson printer. It will show something like `ID 04b8:0202`. The first number is the vendor ID, and the second is the product ID.
+
+If you're still having issues after this, could you share the output of `lsusb` so I can help you with the exact values for your printer?
