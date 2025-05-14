@@ -1,5 +1,10 @@
 #!/home/mjg/dev/lo-photo/.venv/bin/python3
 
+
+import os
+os.environ["DISPLAY"] = ":0"
+
+
 from picamera2 import Picamera2
 import cv2
 import time
@@ -8,7 +13,7 @@ import pygame
 import RPi.GPIO as GPIO
 
 from escpos.printer import Usb
-from PIL import Image
+from PIL import Image, ImageDraw
 
 # Use the detected USB Vendor and Product ID
 VENDOR_ID = 0x04b8
@@ -21,7 +26,7 @@ from PIL import Image
 import qrcode
 import os
 
-def resize_image(input_path, output_path, width=600):
+def old_resize_image(input_path, output_path, width=600):
     with Image.open(input_path) as img:
         # Calculate new height while maintaining aspect ratio
         aspect_ratio = img.height / img.width
@@ -33,6 +38,72 @@ def resize_image(input_path, output_path, width=600):
         
         # Save resized image
         img_resized.save(output_path)
+
+
+def resize_image(input_path, output_path, width=600):
+    with Image.open(input_path) as img:
+        # Calculate new height while maintaining aspect ratio
+        aspect_ratio = img.height / img.width
+        new_height = int(width * aspect_ratio)
+        
+        # Resize image and convert to grayscale
+        img = img.convert('L')
+        img_resized = img.resize((width, new_height), Image.LANCZOS)
+        img_resized.save(output_path)
+        
+        # Apply halftone process
+        # img_halftone = process_halftone(img_resized, 
+        #                               sample_size=1,  # Size of each cell
+        #                               scale=0.6)         # Maximum dot size
+        
+        # Save processed image
+        # img_halftone.save(output_path)
+
+def process_halftone(img, sample_size=10, scale=5):
+    """
+    Convert image to halftone dots.
+    
+    Args:
+        img: PIL Image in grayscale mode
+        sample_size: Size of each cell containing a dot
+        scale: Maximum radius of dots
+    
+    Returns:
+        PIL Image with halftone effect
+    """
+    # Create output image (white background)
+    out_width = img.width
+    out_height = img.height
+    output = Image.new('L', (out_width, out_height), 255)
+    draw = ImageDraw.Draw(output)
+    
+    # Convert image to numpy array for easier processing
+    img_array = np.array(img)
+    
+    # Process each cell
+    for y in range(0, out_height, sample_size):
+        for x in range(0, out_width, sample_size):
+            # Get the average brightness of the cell
+            cell = img_array[y:min(y + sample_size, out_height),
+                           x:min(x + sample_size, out_width)]
+            if cell.size > 0:
+                brightness = np.mean(cell)
+                
+                # Calculate dot radius based on brightness
+                # Darker areas (lower brightness) get larger dots
+                radius = scale * (255 - brightness) / 255
+                
+                # Draw the dot
+                if radius > 0:
+                    center_x = x + sample_size // 2
+                    center_y = y + sample_size // 2
+                    
+                    # Draw a filled circle
+                    draw.ellipse([center_x - radius, center_y - radius,
+                                center_x + radius, center_y + radius],
+                               fill=0)  # Black dots
+    
+    return output
 
 
 class FisheyeDistorter:
@@ -135,16 +206,19 @@ class PhotoBooth:
         self.halftone = HalftoneEffect()
 
         self.printer = Usb(VENDOR_ID, PRODUCT_ID)
+
         
         
     def opencv_to_pygame(self, opencv_image):
         """Convert OpenCV image (BGR) to PyGame surface (RGB)"""
         resized = cv2.resize(opencv_image, (self.screen_width, self.screen_height))
-        flipped = cv2.flip(resized, 1)  # Mirror image
+        flipped = cv2.flip(resized, 0)  # Mirror image
         return pygame.surfarray.make_surface(flipped.swapaxes(0, 1))
     
     def display_frame(self, frame, overlay_text=None):
         """Display a frame with optional text overlay"""
+        frame = cv2.flip(frame, -1)
+        frame = cv2.rotate(frame, cv2.ROTATE_180)
         surface = self.opencv_to_pygame(frame)
         self.screen.blit(surface, (0, 0))
         
@@ -153,7 +227,8 @@ class PhotoBooth:
             text_rect = text_surface.get_rect(center=(self.screen_width/2, self.screen_height/2))
             self.screen.blit(text_surface, text_rect)
             
-        pygame.display.flip()
+        # pygame.display.flip()
+        pygame.display.update()
 
 
     
@@ -181,6 +256,7 @@ class PhotoBooth:
             while True:
                 # Display live preview
                 frame = self.picam2.capture_array()
+                # frame = cv2.flip(frame, -1)
                 # frame = self.fisheye.apply_fisheye(frame)
                 # frame = self.halftone.apply_halftone(frame)
                 self.display_frame(frame)
@@ -194,17 +270,89 @@ class PhotoBooth:
                     # Flash and capture
                     # self.flash_screen()
                     photo = self.picam2.capture_array()
+                    
+                    print(photo.shape)
+
+                    h, w, d = photo.shape
+
+                    photo = cv2.rotate(photo, cv2.ROTATE_90_CLOCKWISE)
+
+                    photo = cv2.resize(photo, (int(h * 300 / w), 300))
+
+                    print(photo.shape)
+                    cv2.imwrite("../photos/capture.png", photo)
+                    resize_image("../photos/capture.png", "../photos/test_bw.png")
+                    self.printer.image("../photos/test_bw.png",
+                      impl='graphics',
+                    )
+
+                    import sys
+                    sys.exit(0)
+
+
+
+                    s = h * h / w
+                    print("s", s)
+                    p1 = photo[:int(s), :]
+
+                    print("p1 shape", p1.shape)
+                    p1 = cv2.resize(p1, photo.shape[:2])
+                    print("p1 shape", p1.shape)
+                    p2 = photo[ int(s) : , :]
+
+
+                    # import sys
+                    # sys.exit(0)
+                    for i, x in enumerate([p1, p2]): #, p2]):
+
+                        cv2.imwrite(f"../photos/p{i}.png", x)
+                        resize_image(f"../photos/p{i}.png", f"../photos/p{i}bw.png")
+                        print(f"---- photo {i} ----")
+                        self.printer.image(f"../photos/p{i}bw.png",
+                         impl='graphics',
+                        )
+
+                    self.printer.cut()
+                    import sys
+                    sys.exit(0)
+
+                    # photo = cv2.flip(photo, -1)
                     # photo = self.fisheye.apply_fisheye(photo)
                     self.printer.set(align='center')
-                    self.printer.text("* * * * * * * * * * * * *\n")
-                    self.printer.text("*     HOWDY PARTNER!    *\n")
-                    self.printer.text("* * * * * * * * * * * * *\n\n")
-                    cv2.imwrite("capture.png", photo)
-                    resize_image("capture.png", "test_bw.png")
-
-                    self.printer.image("test_bw.png",
+                    self.printer.text("* * * * * * * * * * * * * *\n")
+                    # self.printer.text("*     Howdy cowboy        *\n")
+                    self.printer.text("*     April 19, 2025      *\n")
+                    self.printer.text("* * * * * * * * * * * * * *\n\n")
+                    cv2.imwrite("../photos/capture.png", photo)
+                    resize_image("../photos/capture.png", "../photos/test_bw.png")
+                    time.sleep(3)
+                    print("---- photo 1 ----")
+                    self.printer.image("../photos/test_bw.png",
                       impl='graphics',
-                      )
+                    )
+
+                    
+
+                    #self.printer.cut()
+                    #print("---- photo 2 ----")
+                    #time.sleep(3)
+                    #self.printer.text("* * * * * * * * * * * * * *\n\n")
+                    self.printer.image("../photos/test_bw.png",
+                      impl='graphics',
+                    )
+                    self.printer.image("../photos/test_bw.png",
+                      impl='graphics',
+                    )
+                    self.printer.image("../photos/test_bw.png",
+                      impl='graphics',
+                    )                   #print("---- photo 3 ----")
+                    #time.sleep(3)
+                    #self.printer.image("../photos/test_bw.png",
+                    #  impl='graphics',
+                    #  )
+
+                    print("---- cut ----")
+                    time.sleep(3)
                     self.printer.cut()
 
 
@@ -214,9 +362,9 @@ class PhotoBooth:
                     # Display captured photo for 3 seconds
                     self.display_frame(photo)
                     time.sleep(3)
-                    count += 1
-                    if count == 3:
-                        break
+                    # count += 1
+                    # if count == 1:
+                    #     break
                 
                 last_button_state = button_state
                 time.sleep(0.01)  # Small delay to prevent CPU overhead

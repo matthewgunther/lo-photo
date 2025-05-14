@@ -1,0 +1,7 @@
+---
+
+defaults:
+  - camera: pi_cam
+  - printer: epson 
+  - _self_
+
