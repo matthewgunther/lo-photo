@@ -1,3 +1,5 @@
+# Getting the receipt printer working
+
 This is a common USB permissions issue on Linux. To fix this without requiring sudo, you'll need to add a udev rule that gives your user permission to access the USB device. Here's how to do it:
 
 1. First, create a new udev rules file:
@@ -32,3 +34,14 @@ lsusb
 Look for a line mentioning your Epson printer. It will show something like `ID 04b8:0202`. The first number is the vendor ID, and the second is the product ID.
 
 If you're still having issues after this, could you share the output of `lsusb` so I can help you with the exact values for your printer?
+
+
+
+
+
+
+
+# Venv Stuff
+Need to give venv access to system packages, using PyCam and what not
+
+

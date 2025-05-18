@@ -1,6 +1,5 @@
 from omegaconf import DictConfig
 
-from PIL import Image
 import qrcode
 import os
 
@@ -33,9 +32,13 @@ class Camera:
 
 
 
+
 from escpos.printer import Usb
 from escpos.exceptions import DeviceNotFoundError
     
+from PIL import Image
+import cv2
+
 class Printer:
     """
     Printer controller
@@ -47,6 +50,8 @@ class Printer:
             int(self._cfg.vendor_id, 16),
             int(self._cfg.product_id, 16),
         )
+        # self._printer.set(align=self._cfg.align)
+        self._printer.set(align='center')
 
     def __del__(self):
         self._printer.close()
@@ -60,7 +65,40 @@ class Printer:
         except DeviceNotFoundError:
             print("ERROR: Printer failed to open")
 
+    def text(self, text: str) -> None:
+        self._printer.text(text)
 
+    def cut(self) -> None:
+        self._printer.cut()
+
+    def frame(self, frame: cv2.Mat, width: int) -> None:
+
+        width = 600
+
+
+        input_path = "/tmp/lo_photo_image_input.png"
+        output_path = "/tmp/lo_photo_image_output.png"
+        #input_path = "/home/mjg/dev/lo-photo/photos/lo_photo_image_input.png"
+        #output_path = "/home/mjg/dev/lo-photo/photos/lo_photo_image_output.png"
+        cv2.imwrite(input_path, frame)
+
+        with Image.open(input_path) as image:
+            aspect_ratio = image.height / image.width
+            new_height = int(width * aspect_ratio)
+
+            # Convert to grayscale
+            image = image.convert('L')
+            
+            image_resized = image.resize((width, new_height), Image.LANCZOS)
+
+            print("width", width)
+            print("height", new_height)
+            image_resized.save(output_path)
+
+        self._printer.image(
+            output_path,
+            impl='graphics',
+        )
 
 import pygame
 
@@ -90,11 +128,17 @@ class Display:
     def __del__(self):
         pygame.quit()
 
-    def show_frame(self, frame: cv2.Mat) -> None:
+    def show_frame(self, frame: cv2.Mat, text: str = "") -> None:
        
         frame = cv2.resize(frame, (self._cfg.width, self._cfg.height))
         surface = pygame.surfarray.make_surface(frame.swapaxes(0, 1))
         self._display.blit(surface, (0, 0))
+
+        if text:
+            text_surface = self._font.render(text, True, (255, 0, 0))
+            text_rect = text_surface.get_rect(center=(self._cfg.width/2, self._cfg.height/2))
+            self._display.blit(text_surface, text_rect)
+
         pygame.display.update()
 
 
@@ -108,15 +152,29 @@ class ImageProcessor:
 
 
 
+import RPi.GPIO as GPIO
+
 class Button:
     """
     Button controller
     """
 
     def __init__(self, cfg: DictConfig):
-        self.cfg = cfg
+        self._cfg = cfg
+
+        GPIO.setmode(GPIO.BCM)
+        GPIO.setup(self._cfg.pin, GPIO.IN, pull_up_down=GPIO.PUD_DOWN)
+
+    def get_state(self) -> bool:
+        return GPIO.input(self._cfg.pin)
+
+        
 
 
+import time
+from math import ceil
+
+K_COUNTDOWN_LENGTH = 3
 
 class LoPhoto:
     """
@@ -124,30 +182,61 @@ class LoPhoto:
     """
 
     def __init__(self, cfg: DictConfig):
-        self.cfg = cfg
+        self._cfg = cfg
 
-        self.printer = Printer(self.cfg.printer)
-        self.camera = Camera(self.cfg.camera)
-        self.display = Display(self.cfg.display)
+        self._printer = Printer(self._cfg.printer)
+        self._camera = Camera(self._cfg.camera)
+        self._display = Display(self._cfg.display)
+        self._button = Button(self._cfg.button)
 
-        self.startup()
-
-
-    def startup(self):
         print("startup") 
-        self.printer.open()
-        self.camera.open()
+        self._printer.open()
+        self._camera.open()
+
+    def _capture(self) -> None:
+        
+        try:
+            start_time = time.time()
+            while True:
+                elapsed_time = time.time() - start_time
+                frame = self._camera.capture()
+
+                if elapsed_time >= K_COUNTDOWN_LENGTH:
+                    print("print photo")
+
+                    self._printer.text("--- Test!! ---")
+                    self._printer.frame(frame, self._cfg.display.width - 200)
+                    self._printer.cut()
+                    break
+                else:
+                    seconds_elapsed = str(ceil(elapsed_time))
+                    self._display.show_frame(frame, text=seconds_elapsed)
+
+        except KeyboardInterrupt:  
+            print("Caught KeyboardInterrupt")
 
     def run(self) -> None:
         """
         Run main loop.
         """
-        
 
         print("hi!")
         try:
+            prev_button_state = self._button.get_state()
             while True:
-                frame = self.camera.capture()
-                self.display.show_frame(frame)
+
+                frame = self._camera.capture()
+                self._display.show_frame(frame)
+
+                # If button pressed ON
+                button_state = self._button.get_state()
+                if button_state and not prev_button_state:
+                    print("button pressed!!!")
+
+                    self._capture()
+
+
+                prev_button_state = button_state
+
         except KeyboardInterrupt:  
             print("Caught KeyboardInterrupt")

@@ -4,5 +4,6 @@ defaults:
   - camera: pi_cam
   - printer: epson
   - display: external
+  - button: default
   - _self_
 
