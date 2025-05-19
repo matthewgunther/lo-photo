@@ -56,7 +56,7 @@ class Printer:
     def __del__(self):
         self._printer.close()
 
-    def open(self):
+    def open(self) -> bool:
         """
         Try to open printer. Catch exception
         """
@@ -64,14 +64,16 @@ class Printer:
             self._printer.open()
         except DeviceNotFoundError:
             print("ERROR: Printer failed to open")
+            return False
+        return True
 
     def text(self, text: str) -> None:
-        self._printer.text(text)
+        self._printer.textln(text)
 
     def cut(self) -> None:
         self._printer.cut()
 
-    def frame(self, frame: cv2.Mat, width: int) -> None:
+    def image(self, frame: cv2.Mat, width: int) -> None:
 
         width = 600
 
@@ -87,7 +89,7 @@ class Printer:
             new_height = int(width * aspect_ratio)
 
             # Convert to grayscale
-            image = image.convert('L')
+            image = image.convert("L")
             
             image_resized = image.resize((width, new_height), Image.LANCZOS)
 
@@ -97,8 +99,14 @@ class Printer:
 
         self._printer.image(
             output_path,
-            impl='graphics',
+            impl="graphics",
+            # high_density_vertical=True,
+            # high_density_horizontal=True,
+            # fragment_height=100,
+
         )
+
+
 
 import pygame
 
@@ -205,7 +213,7 @@ class LoPhoto:
                     print("print photo")
 
                     self._printer.text("--- Test!! ---")
-                    self._printer.frame(frame, self._cfg.display.width - 200)
+                    self._printer.image(frame, 600)
                     self._printer.cut()
                     break
                 else:
