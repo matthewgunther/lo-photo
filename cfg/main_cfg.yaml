@@ -5,5 +5,6 @@ defaults:
   - printer: epson
   - display: external
   - button: default
+  - processor: default
   - _self_
 

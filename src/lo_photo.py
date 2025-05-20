@@ -150,14 +150,64 @@ class Display:
         pygame.display.update()
 
 
-class ImageProcessor:
+class Processor:
     """
     Image processor
     """
 
     def __init__(self, cfg: DictConfig):
-        self.cfg = cfg
+        self._cfg = cfg
 
+    def transform(self, image: cv2.Mat, cfg: DictConfig | None) -> cv2.Mat:
+
+        if cfg is None:
+            return image
+
+        if cfg.get("rotate"):
+            num_ninety = max(cfg.rotate.get("ninety", 0), 0) % 4
+            if num_ninety:
+                if cfg.rotate.get("clockwise", False):
+                    image = cv2.rotate(image, cv2.ROTATE_90_CLOCKWISE)
+                else:
+                    image = cv2.rotate(image, cv2.ROTATE_90_COUNTERCLOCKWISE)
+
+        if cfg.get("flip"):
+            if cfg.get("vertical", False) and cfg.get("horizontal", False):
+                image = cv2.flip(image, -1)
+            elif cfg.flip.get("vertical", False):
+                image = cv2.flip(image, 0)
+            elif cfg.flip.get("horizontal", False):
+                image = cv2.flip(image, 1)
+
+        return image
+
+
+
+    def crop(self, image: cv2.Mat, cfg: DictConfig | None) -> cv2.Mat:
+
+        if cfg is None:
+            return image
+
+        try:
+            return image[cfg.y : cfg.y + cfg.height, cfg.x : cfg.x + cfg.width]
+        except ValueError:
+            return image
+
+    def resize(self, image: cv2.Mat, cfg: DictConfig | None) -> cv2.Mat:
+
+        if cfg is None:
+            return image
+
+        try:
+            aspect_ratio = image.shape[0] / image.shape[1]
+            new_height = int(cfg.width * aspect_ratio)
+
+            print("new height", new_height)
+            print("width", cfg.width)
+            return cv2.resize(image, (int(cfg.width), new_height))
+        except ValueError:
+            return image
+        
 
 
 import RPi.GPIO as GPIO
@@ -196,6 +246,7 @@ class LoPhoto:
         self._camera = Camera(self._cfg.camera)
         self._display = Display(self._cfg.display)
         self._button = Button(self._cfg.button)
+        self._processor = Processor(self._cfg.processor)
 
         print("startup") 
         self._printer.open()
@@ -209,15 +260,22 @@ class LoPhoto:
                 elapsed_time = time.time() - start_time
                 frame = self._camera.capture()
 
+                #cv2.imshow("frame", frame)
+                #cv2.waitKey(1)
+
                 if elapsed_time >= K_COUNTDOWN_LENGTH:
                     print("print photo")
 
+                    frame = self._processor.transform(frame, self._cfg.printer.get("transform"))
+                    frame = self._processor.resize(frame, self._cfg.printer.get("resize"))
+                    frame = self._processor.crop(frame, self._cfg.printer.get("crop"))
                     self._printer.text("--- Test!! ---")
                     self._printer.image(frame, 600)
                     self._printer.cut()
                     break
                 else:
                     seconds_elapsed = str(ceil(elapsed_time))
+                    frame = self._processor.transform(frame, self._cfg.display.get("transform"))
                     self._display.show_frame(frame, text=seconds_elapsed)
 
         except KeyboardInterrupt:  
@@ -234,6 +292,9 @@ class LoPhoto:
             while True:
 
                 frame = self._camera.capture()
+
+                frame = self._processor.transform(frame, self._cfg.display.get("transform"))
+
                 self._display.show_frame(frame)
 
                 # If button pressed ON

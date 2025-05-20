@@ -1,3 +1,10 @@
 ---
 
-rotate: 0
+#rotate:
+#  clockwise: True
+#  ninety: 0
+
+#flip:
+#  horizontal: False
+#  vertical: True
+

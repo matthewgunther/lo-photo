@@ -1,0 +1,9 @@
+---
+
+transform:
+  #rotate:
+   # clockwise: True
+    #ninety: 1
+  flip:
+    vertical: True
+    # horizontal: False
