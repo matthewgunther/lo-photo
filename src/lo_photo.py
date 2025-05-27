@@ -4,7 +4,43 @@ import qrcode
 import os
 
 
+import cv2
 
+from PIL import Image
+import numpy as np
+# helpers
+
+def resize_image_pillow(image: Image, width: int) -> Image:
+    aspect_ratio = image.height / image.width
+    new_height = int(width * aspect_ratio)
+
+    image_resized = image.resize((width, new_height), Image.LANCZOS)
+    return image_resized
+
+
+
+def resize_image_cv2(image: cv2.Mat, width: int) -> cv2.Mat:
+    aspect_ratio = image.shape[0] / image.shape[1]
+    new_height = int(width * aspect_ratio)
+
+    image_resized = cv2.resize(image, (width, new_height))
+    return image_resized
+
+
+
+
+
+def clean_png_for_opencv(png_path):
+    img = Image.open(png_path)
+    img = img.convert("RGBA")  # Ensure it has alpha if needed
+    return cv2.cvtColor(np.array(img), cv2.COLOR_RGBA2BGRA)
+
+
+
+
+
+
+    
 from picamera2 import Picamera2
 import cv2
 
@@ -85,17 +121,11 @@ class Printer:
         cv2.imwrite(input_path, frame)
 
         with Image.open(input_path) as image:
-            aspect_ratio = image.height / image.width
-            new_height = int(width * aspect_ratio)
-
+            image = resize_image_pillow(image, width)
             # Convert to grayscale
             image = image.convert("L")
             
-            image_resized = image.resize((width, new_height), Image.LANCZOS)
-
-            print("width", width)
-            print("height", new_height)
-            image_resized.save(output_path)
+            image.save(output_path)
 
         self._printer.image(
             output_path,
@@ -157,6 +187,39 @@ class Processor:
 
     def __init__(self, cfg: DictConfig):
         self._cfg = cfg
+
+    def add_images(self, image: cv2.Mat, cfg: DictConfig | None) -> cv2.Mat:
+        
+        if cfg is None:
+            return image
+        
+        for c in cfg:
+            # overlay = cv2.imread(c.path, cv2.IMREAD_UNCHANGED)
+            overlay = clean_png_for_opencv(c.path)
+            print("image shape:", overlay.shape)
+            overlay = resize_image_cv2(overlay, c.width)
+
+
+            if c.get("crop"):
+                overlay = overlay[c.crop.y : c.crop.y + c.crop.get("height", overlay.shape[0]),
+                                c.crop.x : c.crop.x + c.crop.get("width", overlay.shape[1])].copy()
+
+
+            print("overlay shape:", overlay.shape)
+            mask = overlay[:, :, 3] > 0
+
+            print(overlay[:,:,3])
+
+            image[c.y : c.y + overlay.shape[0], c.x : c.x + overlay.shape[1]][mask] = \
+            overlay[:, :, :3][mask]
+
+            print("image shape", image.shape)
+            # print("image empty", image.empty())
+
+            #from sys import exit
+            #exit("done")
+        return image
+            
 
     def transform(self, image: cv2.Mat, cfg: DictConfig | None) -> cv2.Mat:
 
@@ -269,8 +332,12 @@ class LoPhoto:
                     frame = self._processor.transform(frame, self._cfg.printer.get("transform"))
                     frame = self._processor.resize(frame, self._cfg.printer.get("resize"))
                     frame = self._processor.crop(frame, self._cfg.printer.get("crop"))
-                    self._printer.text("--- Test!! ---")
+
+                    frame = self._processor.add_images(frame, self._cfg.processor.get("images"))
+
                     self._printer.image(frame, 600)
+                    # TODO: Add date
+                    self._printer.text("--- Date!! ---")
                     self._printer.cut()
                     break
                 else:
