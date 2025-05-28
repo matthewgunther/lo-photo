@@ -1,0 +1,33 @@
+---
+
+#transform:
+  #rotate:
+   # clockwise: True
+    #ninety: 1
+  #flip:
+    #vertical: True
+    # horizontal: False
+#
+max_width: 576
+
+images_overlay:
+  - path: "/home/mjg/dev/lo-photo/gotw/GUNS_OF_THE_WEST_wordmark_white.png"
+    x: 0
+    y: 0
+    width: ${max_width}
+    crop:
+      x: 0
+      y: 100
+      #width: ~
+      height: 200
+    # height: 0 
+      #
+#images_after:
+  - path: "/home/mjg/dev/lo-photo/gotw/yellow_longhorn.png"
+    # x: 288
+    x: 0
+    y: 344
+    width: ${max_width}
+    # width: 300
+    # height: 0 
+

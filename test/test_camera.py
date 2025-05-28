@@ -6,7 +6,8 @@ from pathlib import Path
 
 from omegaconf import DictConfig
 
-from src.lo_photo import Printer, Processor
+from src.lib.printer import Printer
+from src.lib.processor import Processor
 
 from hydra import initialize, compose
 
@@ -46,8 +47,7 @@ def test_image_overlay():
 
     
 
-    printer.text(" ---- test overlay ----")
-    printer.image(im_bw, 600)
+    printer.image(im_bw, 576)
     printer.cut()
 
 
