@@ -1,6 +1,10 @@
 import cv2
 from omegaconf import DictConfig
-from picamera2 import Picamera2
+
+import os
+IS_LINUX = os.name == "posix"
+if not IS_LINUX or True:
+    from picamera2 import Picamera2
 
 
 class Camera:
@@ -11,11 +15,13 @@ class Camera:
     def __init__(self, cfg: DictConfig):
         self._cfg = cfg
 
-        self._camera = Picamera2()
-        self._camera.configure(self._camera.create_still_configuration())
+        if not IS_LINUX or True:
+            self._camera = Picamera2()
+            self._camera.configure(self._camera.create_still_configuration())
 
     def __del__(self):
-        self._camera.stop()
+        if not IS_LINUX:
+            self._camera.stop()
 
     def open(self) -> None:
         self._camera.start()

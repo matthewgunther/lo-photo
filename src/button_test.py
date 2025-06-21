@@ -11,9 +11,13 @@ import time
 import cv2
 import numpy as np
 import pygame
-import RPi.GPIO as GPIO
+
+IS_LINUX = os.name == "posix"
+if not IS_LINUX:
+    import RPi.GPIO as GPIO
+    from picamera2 import Picamera2
+
 from escpos.printer import Usb
-from picamera2 import Picamera2
 from PIL import Image, ImageDraw
 
 # Use the detected USB Vendor and Product ID

@@ -25,26 +25,82 @@ class Processor:
     def __init__(self, cfg: DictConfig):
         self._cfg = cfg
 
-    def add_images(self, image: cv2.Mat, cfg: DictConfig | None) -> cv2.Mat:
+    def image_logic(self, image: cv2.Mat, cfg: DictConfig | None) -> cv2.Mat:
+
+        def im_op(frame):
+            if (np.mean(frame) < (255 //2)):
+                return (255 - frame) // 2 + frame
+            
+            return frame // 2
+            # return frame //  2
 
         if cfg is None:
             return image
 
         for c in cfg:
-            overlay = process_image(c)
+            im_log = cv2.imread(c.path) #, cv2.IMREAD_UNCHANGED)
 
+            im_log = resize_image_cv2(im_log, c.width)
+
+            if c.get("crop"):
+                im_log = self.crop(im_log, c.crop)
+
+            print(" c.width",  c.width)
+            if c.get("flip"):
+                if c.get("vertical", False) and c.get("horizontal", False):
+                    im_log = cv2.flip(im_log, -1)
+                elif c.flip.get("vertical", False):
+                    im_log = cv2.flip(im_log, 0)
+                elif c.flip.get("horizontal", False):
+                    im_log = cv2.flip(im_log, 1)
+            mask = im_log == c.remove
+
+            if c.x < 0 and c.y < 0:
+                image[c.y - im_log.shape[0] + 1 : image.shape[0], c.x - im_log.shape[1] + 1 : image.shape[1]][mask] = \
+                    im_op(image[c.y - im_log.shape[0] + 1 : image.shape[0], c.x - im_log.shape[1] + 1 : image.shape[1]][mask])
+            elif c.x < 0:
+                image[c.y : c.y + im_log.shape[0], c.x - im_log.shape[1] + 1 : image.shape[1]][mask] = \
+                    im_op(image[c.y : c.y + im_log.shape[0], c.x - im_log.shape[1] + 1 : image.shape[1]][mask])
+            elif c.y < 0:
+                image[c.y - im_log.shape[0] + 1 : image.shape[0], c.x : c.x + im_log.shape[1]][mask] = \
+                    im_op(image[c.y - im_log.shape[0] + 1 : image.shape[0], c.x : c.x + im_log.shape[1]][mask])
+            else:
+                image[c.y : c.y + im_log.shape[0], c.x : c.x + im_log.shape[1]][mask] = \
+                    im_op(image[c.y : c.y + im_log.shape[0], c.x : c.x + im_log.shape[1]][mask])
+
+        return image
+
+
+    def add_images(self, image: cv2.Mat, cfg: DictConfig | None) -> cv2.Mat:
+
+        if cfg is None:
+            return image
+        
+        for c in cfg:
+            overlay = process_image(c)
+            overlay = resize_image_cv2(overlay, c.width)
+
+            new_img = np.ones([max(c.y + overlay.shape[0], image.shape[0]), max(c.x + overlay.shape[1], image.shape[1]), 3], dtype=np.uint8) * 255
+            
+            # cv2.imshow("new_img", new_img)
+            new_img[:image.shape[0], :image.shape[1], :] = image[:image.shape[0], :image.shape[1], :] 
+            # cv2.imshow("new_img 2", new_img)
             # overlay = cv2.imread(c.path, cv2.IMREAD_UNCHANGED)
 
-            print("overlay shape:", overlay.shape)
             mask = overlay[:, :, 3] > 0
 
-            print(overlay[:, :, 3])
+            print("overlay shape:", overlay.shape)
+            print("mask shape:", mask.shape)
+            print("image shape:", image.shape)
 
-            image[c.y : c.y + overlay.shape[0], c.x : c.x + overlay.shape[1]][mask] = (
+
+
+            new_img[c.y : c.y + overlay.shape[0], c.x : c.x + overlay.shape[1]][mask] = (
                 overlay[:, :, :3][mask]
             )
 
-            print("image shape", image.shape)
+            image = new_img
+            # print("image shape", image.shape)
             # print("image empty", image.empty())
 
             # from sys import exit
@@ -80,7 +136,9 @@ class Processor:
             return image
 
         try:
-            return image[cfg.y : cfg.y + cfg.height, cfg.x : cfg.x + cfg.width]
+            height = image.shape[0] if cfg.get("height") is None else cfg.y + cfg.height
+            width = image.shape[1] if cfg.get("width") is None else cfg.x + cfg.width
+            return image[cfg.y : height, cfg.x : width]
         except ValueError:
             return image
 

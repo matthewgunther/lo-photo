@@ -10,24 +10,92 @@
 #
 max_width: 576
 
-images_overlay:
-  - path: "/home/mjg/dev/lo-photo/gotw/GUNS_OF_THE_WEST_wordmark_white.png"
+
+
+
+images_logic:
+  - path: "/home/mjg/Downloads/2025_06_05_0di_Kleki.png"
+    remove: 0
     x: 0
     y: 0
+    width: 60
+  - path: "/home/mjg/Downloads/2025_06_05_0di_Kleki.png"
+    remove: 0
+    x: -1
+    y: 0
+    width: 60
+    flip:
+      horizontal: True
+  - path: "/home/mjg/Downloads/2025_06_05_0d4_Kleki(1).png"
+    remove: 255
+    x: 0
+    y: -1
     width: ${max_width}
     crop:
       x: 0
-      y: 100
+      y: 0
+      height: 500
+      # height: 250
+
+
+images_overlay:
+  # - path: "/home/mjg/dev/lo-photo/gotw/GUNS_OF_THE_WEST_wordmark_white.png"
+  - path: "gotw/GUNS_OF_THE_WEST_wordmark_blk.png"
+    
+    # x: 14
+    x: 0
+    y: 10
+    # width: 532
+    width: ${max_width}
+    crop:
+      x: 0
+      y: 120
       #width: ~
-      height: 200
+      height: 180
     # height: 0 
       #
-#images_after:
-  - path: "/home/mjg/dev/lo-photo/gotw/yellow_longhorn.png"
-    # x: 288
+
+
+  - path: "/home/mjg/Downloads/2025_06_05_0db_Kleki.png"
     x: 0
-    y: 344
+    y: 426
     width: ${max_width}
-    # width: 300
+    crop:
+      x: 0
+      y: 0
+      #width: ~
+      height: 520
     # height: 0 
+      #
+
+  
+  - path: "/home/mjg/dev/lo-photo/gotw/june7.png"
+    x: 30
+    y: 800
+    width: 150
+
+  - path: "/home/mjg/dev/lo-photo/gotw/ambika_bold.png"
+    x: 396
+    y: 800
+    width: 150
+    # crop:
+    #   x: 0
+    #   y: 0
+      #width: ~
+      # height: 520
+    # height: 0 
+      #
+
+      
+
+
+
+# #images_after:
+#   - path: "/home/mjg/dev/lo-photo/gotw/yellow_longhorn.png"
+#     # x: 288
+#     x: 0
+#     y: 344
+#     width: ${max_width}
+#     # width: 300
+#     # height: 0 
 
