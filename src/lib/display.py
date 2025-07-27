@@ -32,17 +32,18 @@ class Display:
     def __del__(self):
         pygame.quit()
 
-    def show_frame(self, frame: cv2.Mat, text: str = "") -> None:
+    def show_frame(self, 
+                   #frame: cv2.Mat, 
+                   surface,
+                   text: str = "") -> None:
 
-        frame = cv2.resize(frame, (self._cfg.width, self._cfg.height))
-        surface = pygame.surfarray.make_surface(frame.swapaxes(0, 1))
+        #frame = cv2.resize(frame, (self._cfg.width, self._cfg.height))
+        #surface = pygame.surfarray.make_surface(frame.swapaxes(0, 1))
         self._display.blit(surface, (0, 0))
 
         if text:
-            text_surface = self._font.render(text, True, (255, 255, 0))
-
+            text_surface = self._font.render(text, True, (255, 255, 255))
             text_surface = pygame.transform.rotate(text_surface, 90)
-
             text_rect = text_surface.get_rect(
                 center=(self._cfg.width / 2, self._cfg.height / 2)
             )

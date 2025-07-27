@@ -2,7 +2,7 @@ import cv2
 from omegaconf import DictConfig, OmegaConf 
 
 from .helpers import *
-
+import pygame
 
 def process_image(c: DictConfig) -> cv2.Mat:
 
@@ -24,6 +24,40 @@ class Processor:
 
     def __init__(self, cfg: DictConfig):
         self._cfg = cfg
+
+        self.overlay_image = clean_png_for_opencv(self._cfg.overlay_image)
+        self.overlay_image = cv2.rotate(self.overlay_image, cv2.ROTATE_90_COUNTERCLOCKWISE)
+        self.overlay_image = cv2.resize(self.overlay_image,
+                                        (self._cfg.width, self._cfg.height))
+
+
+    def process(self, frame, get_cv2=False):
+       
+        # resize to display
+        frame = cv2.resize(frame, (self._cfg.width, self._cfg.height))
+
+
+        # overlay image
+        print("image", frame.shape)
+        print("overlay", self.overlay_image.shape)
+        print("-----")
+
+        mask = self.overlay_image[:,:,3] == 0
+        self.overlay_image[mask, :3] = frame[mask, :]
+        frame = self.overlay_image[:,:,:3]
+
+        if get_cv2:
+            frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)
+
+            return frame
+
+
+        # rotate
+        surface = pygame.surfarray.make_surface(frame.swapaxes(0, 1))
+
+        return surface
+
+
 
     def image_logic(self, image: cv2.Mat, cfg: DictConfig | None) -> cv2.Mat:
 

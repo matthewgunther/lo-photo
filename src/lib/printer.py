@@ -43,6 +43,8 @@ class Printer:
 
     def image(self, frame: cv2.Mat, width: int | None = None) -> None:
 
+        print("printing:", frame.shape)
+
         input_path = "/tmp/lo_photo_image_input.png"
         output_path = "/tmp/lo_photo_image_output.png"
         # input_path = "/home/mjg/dev/lo-photo/photos/lo_photo_image_input.png"
@@ -62,5 +64,5 @@ class Printer:
             impl="graphics",
             # high_density_vertical=True,
             # high_density_horizontal=True,
-            # fragment_height=100,
+            fragment_height=400,
         )

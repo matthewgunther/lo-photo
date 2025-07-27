@@ -7,6 +7,8 @@ if not IS_LINUX or True:
     from picamera2 import Picamera2
 
 
+from libcamera import Transform
+
 class Camera:
     """
     Camera controller
@@ -17,8 +19,11 @@ class Camera:
 
         if not IS_LINUX or True:
             self._camera = Picamera2()
-            self._camera.configure(self._camera.create_still_configuration())
-
+            config = self._camera.create_video_configuration(
+                main={"size": (1536, 864), "format": "BGR888"},
+                transform=Transform(vflip=True)
+            )
+            self._camera.configure(config)
     def __del__(self):
         if not IS_LINUX:
             self._camera.stop()

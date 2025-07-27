@@ -112,12 +112,13 @@ class LoPhoto:
                     #     frame, self._cfg.processor.get("images_overlay")
                     # )
 
-                    photos = self.get_final_photos(frame)
-                    for p in photos:
-                        self._printer.image(p, self._cfg.max_width)
+                    #photos = self.get_final_photos(frame)
+                    #for p in photos:
+                    #    self._printer.image(p, self._cfg.max_width)
 
+                    frame = self._processor.process(frame, get_cv2=True)
 
-                    # self._printer.image(frame, self._cfg.max_width)
+                    self._printer.image(frame, self._cfg.max_width)
                     # # TODO: Add date
                     # #
                     # for i in (self._cfg.processor.get("images_after", tuple())):
@@ -125,16 +126,18 @@ class LoPhoto:
                     #     image = process_image(i)
                     #     self._printer.image(image)
 
-
-                    # self._printer.text("--- Date!! ---")
+                    #self._printer.cut()
+                    #self._printer.text("--- Loser Loser Loser ---")
+                    #self._printer.text("       take 2 shots         ")
                     self._printer.cut()
                     break
                 else:
                     seconds_elapsed = str(ceil(K_COUNTDOWN_LENGTH - elapsed_time))
-                    frame = self._processor.transform(
-                        frame, self._cfg.display.get("transform")
-                    )
-                    self._display.show_frame(frame, text=seconds_elapsed)
+                    #frame = self._processor.transform(
+                    #    frame, self._cfg.display.get("transform")
+                    #)
+                    surface = self._processor.process(frame)
+                    self._display.show_frame(surface, text=seconds_elapsed)
 
         except KeyboardInterrupt:
             print("Caught KeyboardInterrupt")
@@ -143,26 +146,36 @@ class LoPhoto:
         """
         Run main loop.
         """
+        from time import time
 
         try:
             prev_button_state = self._button.get_state()
             while True:
 
+                start = time()
+
                 frame = self._camera.capture()
 
-                frame = self._processor.transform(
-                    frame, self._cfg.display.get("transform")
-                )
+                print("frame shape", frame.shape)
 
-                self._display.show_frame(frame)
+                # cv2.imwrite("/tmp/photo.png", frame)
+
+                #frame = self._processor.transform(
+                #    frame, self._cfg.display.get("transform")
+                #)
+                
+                surface = self._processor.process(frame)
+                self._display.show_frame(surface)
 
                 # If button pressed ON
                 button_state = self._button.get_state()
                 if button_state and not prev_button_state:
-
                     self._capture()
 
                 prev_button_state = button_state
+
+                elapsed = time() - start
+                print("FPS:", 1 / elapsed)
 
         except KeyboardInterrupt:
             print("Caught KeyboardInterrupt")
