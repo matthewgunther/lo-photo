@@ -7,5 +7,13 @@ defaults:
   - display: external
   - button: default
   - processor: gotw
+  - override hydra/hydra_logging: disabled
+  - override hydra/job_logging: disabled
+
+hydra:
+  output_subdir: null
+  run:
+    dir: .
 
 max_width: 576
+countdown_s: 4
