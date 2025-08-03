@@ -40,23 +40,21 @@ lsusb
 ```
 Look for a line mentioning your Epson printer. It will show something like `ID 04b8:0202`. The first number is the vendor ID, and the second is the product ID.
 
+<br>
 
 ## Venv Stuff
 Need to give venv access to system packages, using PyCam and what not
 
-
+<br>
 
 ## List Camera configurations
 Because the printer is low DPI, it is recommended to use the highest FPS configuration that has a width that is still bigger than the width that will be printed (for a smooth video feed).
 
 ```bash
-```
 libcamera-hello --list-cameras
 ```
 
 Output:
-```
-```
 ```
 Available cameras
 -----------------
@@ -64,6 +62,5 @@ Available cameras
     Modes: 'SRGGB10_CSI2P' : 1536x864 [120.13 fps - (768, 432)/3072x1728 crop]
                              2304x1296 [56.03 fps - (0, 0)/4608x2592 crop]
                              4608x2592 [14.35 fps - (0, 0)/4608x2592 crop]
-```
 ```
 
