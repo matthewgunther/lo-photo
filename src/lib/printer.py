@@ -18,10 +18,10 @@ class Printer:
     def __init__(self, cfg: DictConfig):
         self._cfg = cfg
         self._printer = Usb(
-            int(self._cfg.vendor_id, 16),
-            int(self._cfg.product_id, 16),
+            hexadecimal_to_int(self._cfg.vendor_id),
+            hexadecimal_to_int(self._cfg.product_id),
         )
-        self._printer.set(align="center")
+        self._printer.set(align=self._cfg.align)
         self._printer.open()
 
         self._image_input_path = "/tmp/lo_photo_image_input.png"
@@ -45,7 +45,8 @@ class Printer:
 
     def image(self, frame: cv2.Mat, width: int | None = None) -> None:
         """
-        Print image
+        Print image.
+        Resize to width if passed, very important so that image is valid.
         """
         cv2.imwrite(self._image_input_path, frame)
         with Image.open(self._image_input_path) as image:
@@ -58,5 +59,5 @@ class Printer:
         self._printer.image(
             self._image_output_path,
             impl="graphics",
-            fragment_height=400,
+            fragment_height=self._cfg.fragment_height,
         )

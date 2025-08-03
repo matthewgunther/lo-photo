@@ -18,8 +18,11 @@ class Camera:
 
         self._camera = Picamera2()
         config = self._camera.create_video_configuration(
-            main={"size": (1536, 864), "format": "BGR888"},
-            transform=Transform(vflip=True),
+            main={
+                "size": (self._cfg.width, self._cfg.height),
+                "format": self._cfg.format,
+            },
+            transform=Transform(**dict(self._cfg.kwargs)),
         )
         self._camera.configure(config)
         self._camera.start()

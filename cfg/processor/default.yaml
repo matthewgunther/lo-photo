@@ -1,12 +1,7 @@
 ---
 
-transform:
-  #rotate:
-   # clockwise: True
-    #ninety: 1
-  flip:
-    vertical: True
-    # horizontal: False
-    #
-    #
+width: 1536
+height: 864
+
+overlay_image: "/home/mjg/dev/lo-photo/seven_eleven_01.png"
 

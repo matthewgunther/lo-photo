@@ -41,6 +41,8 @@ class Display:
         """
         Display frame
         """
+        # resize to size of display
+        frame = cv2.resize(frame, (self._cfg.width, self._cfg.height))
         surface = pygame.surfarray.make_surface(frame.swapaxes(0, 1))
         self._display.blit(surface, (0, 0))
 

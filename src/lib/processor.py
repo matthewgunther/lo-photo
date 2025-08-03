@@ -33,11 +33,6 @@ class Processor:
         # resize to display
         frame = cv2.resize(frame, (self._cfg.width, self._cfg.height))
 
-        # overlay image
-        print("image", frame.shape)
-        print("overlay", self.overlay_image.shape)
-        print("-----")
-
         self.overlay_image[self.overlay_mask, :3] = frame[self.overlay_mask, :]
         frame = self.overlay_image[:, :, :3]
 

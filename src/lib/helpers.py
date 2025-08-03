@@ -8,7 +8,7 @@ from omegaconf import DictConfig
 from PIL import Image
 
 
-def clean_png_for_opencv(png_path: str) -> cv.Mat:
+def clean_png_for_opencv(png_path: str) -> cv2.Mat:
     """
     Get PNG with alpha channel.
     """
@@ -16,6 +16,13 @@ def clean_png_for_opencv(png_path: str) -> cv.Mat:
     img = img.convert("RGBA")  # Ensure it has alpha if needed
 
     return cv2.cvtColor(np.array(img), cv2.COLOR_RGBA2BGRA)
+
+
+def hexadecimal_to_int(hexadecimal: str) -> int:
+    """
+    Convert hexadecimal string to int
+    """
+    return int(hexadecimal, 16)
 
 
 def resize_image_pillow(image: Image, width: int) -> Image:

@@ -4,20 +4,6 @@ vendor_id: "0x04b8"
 product_id: "0x0e20"
 align: "center"
 
-transform:
-  rotate:
-    clockwise: True
-    ninety: 1
-  flip:
-    horizontal: True
+# Very important for valid print
+fragment_height: 400
 
-
-crop:
-  x: 0 
-  y: 0 
-  width: 600
-  height: 800
-
-
-resize:
-  width: ${max_width}
