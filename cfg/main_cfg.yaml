@@ -2,10 +2,21 @@
 
 defaults:
   - _self_
-  - camera: pi_cam
-  - printer: epson
-  - display: external
   - button: default
-  - processor: gotw
+  - camera: pi_cam
+  - display: external
+  - printer: epson
+  - processor: default
+
+# --- disable Hydra writing output dir ---
+  - override hydra/hydra_logging: disabled
+  - override hydra/job_logging: disabled
+hydra:
+  output_subdir: null
+  run:
+    dir: .
+# ----------------------------------------
 
 max_width: 576
+countdown_s: 3
+

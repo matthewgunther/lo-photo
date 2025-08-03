@@ -1,12 +1,8 @@
 ---
 
-transform:
-  #rotate:
-   # clockwise: True
-    #ninety: 1
-  flip:
-    vertical: True
-    # horizontal: False
-    #
-    #
+width: 1536
+height: 864
+
+# Change this via command line: processor.overlay_image="<path>"
+overlay_image: "/path/to/image.png"
 

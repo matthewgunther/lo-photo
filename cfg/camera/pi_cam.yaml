@@ -1,10 +1,10 @@
 ---
 
-#rotate:
-#  clockwise: True
-#  ninety: 0
+# 120 FPS configuration
+width: 1536
+height: 864
+format: "BGR888"
 
-#flip:
-#  horizontal: False
-#  vertical: True
+kwargs:
+  vflip: true
 

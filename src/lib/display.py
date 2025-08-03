@@ -1,3 +1,7 @@
+"""
+Display
+"""
+
 import os
 
 import cv2
@@ -31,14 +35,15 @@ class Display:
 
     def __del__(self):
         pygame.quit()
+        print("Disiplay destructed")
 
-    def show_frame(self, 
-                   #frame: cv2.Mat, 
-                   surface,
-                   text: str = "") -> None:
-
-        #frame = cv2.resize(frame, (self._cfg.width, self._cfg.height))
-        #surface = pygame.surfarray.make_surface(frame.swapaxes(0, 1))
+    def show_frame(self, frame: cv2.Mat, text: str = "") -> None:
+        """
+        Display frame
+        """
+        # resize to size of display
+        frame = cv2.resize(frame, (self._cfg.width, self._cfg.height))
+        surface = pygame.surfarray.make_surface(frame.swapaxes(0, 1))
         self._display.blit(surface, (0, 0))
 
         if text:
