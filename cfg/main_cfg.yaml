@@ -18,5 +18,5 @@ hydra:
 # ----------------------------------------
 
 max_width: 576
-countdown_s: 4
+countdown_s: 3
 
