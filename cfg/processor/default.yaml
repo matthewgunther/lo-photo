@@ -4,5 +4,5 @@ width: 1536
 height: 864
 
 # Change this via command line: processor.overlay_image="<path>"
-overlay_image: "/home/mjg/dev/lo-photo/seven_eleven_01.png"
+overlay_image: "/path/to/image.png"
 
