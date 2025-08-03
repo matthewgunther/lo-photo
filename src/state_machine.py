@@ -2,8 +2,9 @@
 State machine
 """
 
-from statemachine import StateMachine, State
 import sys
+
+from statemachine import State, StateMachine
 
 from controller import Controller
 

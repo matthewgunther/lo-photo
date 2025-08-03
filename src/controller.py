@@ -2,14 +2,17 @@
 Controller
 """
 
+import time
+from math import ceil
+
+import cv2
+from omegaconf import DictConfig
+
 from lib.button import Button
 from lib.camera import Camera
 from lib.display import Display
 from lib.printer import Printer
-
-from omegaconf import DictConfig
-import time
-from math import ceil
+from lib.processor import Processor
 
 
 class Controller:
@@ -23,6 +26,7 @@ class Controller:
         self._camera: Camera = Camera(self._cfg.camera)
         self._display: Display = Display(self._cfg.display)
         self._printer: Printer = Printer(self._cfg.printer)
+        self._processor: Processor = Processor(self._cfg.processor)
 
         self._countdown_s = max(0, self._cfg.get("countdown_s", 0))
 
@@ -34,7 +38,7 @@ class Controller:
         while not self._button.get_state():
             # While button is not pressed, show camera
             frame = self._camera.capture()
-            # TODO: processing on frame
+            frame = self._processor.process(frame, get_cv2=True)
             self._display.show_frame(frame)
 
         return True
@@ -50,12 +54,10 @@ class Controller:
 
         while elapsed_time < self._countdown_s:
             frame = self._camera.capture()
-            # TODO: processing on frame
+            frame = self._processor.process(frame, get_cv2=True)
             seconds_elapsed = str(ceil(self._countdown_s - elapsed_time))
             self._display.show_frame(frame, text=seconds_elapsed)
             elapsed_time = time.time() - start_time
-
-        print("countdown")
 
     def capture(self) -> None:
         """
@@ -63,6 +65,8 @@ class Controller:
         """
 
         frame = self._camera.capture()
+        frame = self._processor.process(frame, get_cv2=True)
+        frame = cv2.rotate(frame, cv2.ROTATE_90_CLOCKWISE)  # rotate to print
         self._printer.image(frame, self._cfg.max_width)
         self._printer.cut()
 

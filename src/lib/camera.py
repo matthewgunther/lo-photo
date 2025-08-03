@@ -3,12 +3,9 @@ Camera
 """
 
 import cv2
-from omegaconf import DictConfig
-
-from picamera2 import Picamera2
-
-
 from libcamera import Transform
+from omegaconf import DictConfig
+from picamera2 import Picamera2
 
 
 class Camera:

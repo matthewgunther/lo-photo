@@ -4,9 +4,9 @@ Display
 
 import os
 
+import cv2
 import pygame
 from omegaconf import DictConfig
-import cv2
 
 
 class Display:
@@ -38,7 +38,9 @@ class Display:
         print("Disiplay destructed")
 
     def show_frame(self, frame: cv2.Mat, text: str = "") -> None:
-        frame = cv2.resize(frame, (self._cfg.width, self._cfg.height))
+        """
+        Display frame
+        """
         surface = pygame.surfarray.make_surface(frame.swapaxes(0, 1))
         self._display.blit(surface, (0, 0))
 

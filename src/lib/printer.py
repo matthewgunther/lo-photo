@@ -24,6 +24,9 @@ class Printer:
         self._printer.set(align="center")
         self._printer.open()
 
+        self._image_input_path = "/tmp/lo_photo_image_input.png"
+        self._image_output_path = "/tmp/lo_photo_image_output.png"
+
     def __del__(self):
         self._printer.close()
         print("Printer destructed")
@@ -44,26 +47,16 @@ class Printer:
         """
         Print image
         """
-        print("printing:", frame.shape)
-
-        input_path = "/tmp/lo_photo_image_input.png"
-        output_path = "/tmp/lo_photo_image_output.png"
-        # input_path = "/home/mjg/dev/lo-photo/photos/lo_photo_image_input.png"
-        # output_path = "/home/mjg/dev/lo-photo/photos/lo_photo_image_output.png"
-        cv2.imwrite(input_path, frame)
-
-        with Image.open(input_path) as image:
+        cv2.imwrite(self._image_input_path, frame)
+        with Image.open(self._image_input_path) as image:
             if width is not None:
                 image = resize_image_pillow(image, width)
             # Convert to grayscale
             image = image.convert("L")
-
-            image.save(output_path)
+            image.save(self._image_output_path)
 
         self._printer.image(
-            output_path,
+            self._image_output_path,
             impl="graphics",
-            # high_density_vertical=True,
-            # high_density_horizontal=True,
             fragment_height=400,
         )
