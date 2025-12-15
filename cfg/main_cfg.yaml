@@ -6,6 +6,6 @@ defaults:
   - printer: epson
   - display: external
   - button: default
-  - processor: gotw
+  - processor: paris
 
 max_width: 576

@@ -20,4 +20,4 @@ crop:
 
 
 resize:
-  width: 600
+  width: ${max_width}
